@@ -1,0 +1,16 @@
+# Python & Sanal Ortam
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# İndirilen veri seti ve yerel önbellekler (main.py çalıştırıldığında otomatik indirilir)
+data/
+.cache/
+
+# IDE / Editör / Sistem dosyaları
+.vscode/
+.idea/
+.DS_Store
+*.log

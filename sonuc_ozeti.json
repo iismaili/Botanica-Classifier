@@ -1,0 +1,303 @@
+{
+  "environment": {
+    "tensorflow_version": "2.22.0",
+    "seed": 42,
+    "gpu_available": true,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 5060 Laptop GPU"
+    ],
+    "device_summary": "GPU aktif (1 adet): NVIDIA GeForce RTX 5060 Laptop GPU"
+  },
+  "dataset": {
+    "class_names": [
+      "dandelion",
+      "daisy",
+      "tulips",
+      "sunflowers",
+      "roses"
+    ],
+    "split_counts": {
+      "total": 3670,
+      "train": 2569,
+      "val": 551,
+      "test": 550
+    },
+    "class_distributions": {
+      "train": {
+        "dandelion": 639,
+        "daisy": 445,
+        "tulips": 531,
+        "sunflowers": 496,
+        "roses": 458
+      },
+      "val": {
+        "dandelion": 147,
+        "daisy": 93,
+        "tulips": 134,
+        "sunflowers": 101,
+        "roses": 76
+      },
+      "test": {
+        "dandelion": 112,
+        "daisy": 95,
+        "tulips": 134,
+        "sunflowers": 102,
+        "roses": 107
+      }
+    }
+  },
+  "training_history": {
+    "accuracy": [
+      0.6586220264434814,
+      0.8345659971237183,
+      0.8692098259925842,
+      0.8863371014595032,
+      0.895679235458374,
+      0.9096924662590027,
+      0.9147528409957886,
+      0.9166991114616394,
+      0.925652027130127,
+      0.9322693943977356
+    ],
+    "loss": [
+      0.8918922543525696,
+      0.4688073396682739,
+      0.3799285590648651,
+      0.3257920444011688,
+      0.2933712899684906,
+      0.2702432870864868,
+      0.25886785984039307,
+      0.245952770113945,
+      0.23019638657569885,
+      0.20932576060295105
+    ],
+    "val_accuracy": [
+      0.7931034564971924,
+      0.8493648171424866,
+      0.8548094630241394,
+      0.8656987547874451,
+      0.8747731447219849,
+      0.8874773383140564,
+      0.8820326924324036,
+      0.8802177906036377,
+      0.8784028887748718,
+      0.8747731447219849
+    ],
+    "val_loss": [
+      0.5623874664306641,
+      0.44558969140052795,
+      0.4036034643650055,
+      0.3659706711769104,
+      0.3512779474258423,
+      0.34188175201416016,
+      0.3353780508041382,
+      0.3405003249645233,
+      0.3614006042480469,
+      0.3604928255081177
+    ]
+  },
+  "test_evaluation": {
+    "test_loss": 0.3131173551082611,
+    "test_accuracy": 0.8872727155685425,
+    "test_accuracy_percent": 88.73,
+    "total_samples": 550,
+    "total_correct": 488,
+    "total_incorrect": 62,
+    "confusion_matrix": [
+      [
+        105,
+        4,
+        1,
+        2,
+        0
+      ],
+      [
+        4,
+        88,
+        0,
+        2,
+        1
+      ],
+      [
+        2,
+        5,
+        111,
+        4,
+        12
+      ],
+      [
+        2,
+        4,
+        2,
+        93,
+        1
+      ],
+      [
+        0,
+        3,
+        8,
+        5,
+        91
+      ]
+    ],
+    "classification_report": {
+      "dandelion": {
+        "precision": 0.9292035398230089,
+        "recall": 0.9375,
+        "f1-score": 0.9333333333333333,
+        "support": 112.0
+      },
+      "daisy": {
+        "precision": 0.8461538461538461,
+        "recall": 0.9263157894736842,
+        "f1-score": 0.8844221105527639,
+        "support": 95.0
+      },
+      "tulips": {
+        "precision": 0.9098360655737705,
+        "recall": 0.8283582089552238,
+        "f1-score": 0.8671875,
+        "support": 134.0
+      },
+      "sunflowers": {
+        "precision": 0.8773584905660378,
+        "recall": 0.9117647058823529,
+        "f1-score": 0.8942307692307693,
+        "support": 102.0
+      },
+      "roses": {
+        "precision": 0.8666666666666667,
+        "recall": 0.8504672897196262,
+        "f1-score": 0.8584905660377359,
+        "support": 107.0
+      },
+      "accuracy": 0.8872727272727273,
+      "macro avg": {
+        "precision": 0.885843721756666,
+        "recall": 0.8908811988061774,
+        "f1-score": 0.8875328558309205,
+        "support": 550.0
+      },
+      "weighted avg": {
+        "precision": 0.8883588072777214,
+        "recall": 0.8872727272727273,
+        "f1-score": 0.8869574324789493,
+        "support": 550.0
+      }
+    },
+    "top_confusions": [
+      {
+        "true_class": "tulips",
+        "pred_class": "roses",
+        "count": 12
+      },
+      {
+        "true_class": "roses",
+        "pred_class": "tulips",
+        "count": 8
+      },
+      {
+        "true_class": "tulips",
+        "pred_class": "daisy",
+        "count": 5
+      },
+      {
+        "true_class": "roses",
+        "pred_class": "sunflowers",
+        "count": 5
+      },
+      {
+        "true_class": "dandelion",
+        "pred_class": "daisy",
+        "count": 4
+      },
+      {
+        "true_class": "daisy",
+        "pred_class": "dandelion",
+        "count": 4
+      },
+      {
+        "true_class": "tulips",
+        "pred_class": "sunflowers",
+        "count": 4
+      },
+      {
+        "true_class": "sunflowers",
+        "pred_class": "daisy",
+        "count": 4
+      },
+      {
+        "true_class": "roses",
+        "pred_class": "daisy",
+        "count": 3
+      },
+      {
+        "true_class": "dandelion",
+        "pred_class": "sunflowers",
+        "count": 2
+      }
+    ],
+    "selected_6_samples": [
+      {
+        "test_index": 519,
+        "true_label": 3,
+        "pred_label": 3,
+        "true_class": "sunflowers",
+        "pred_class": "sunflowers",
+        "confidence": 63.07139587402344,
+        "true_class_prob": 63.07139587402344,
+        "is_correct": true
+      },
+      {
+        "test_index": 337,
+        "true_label": 0,
+        "pred_label": 0,
+        "true_class": "dandelion",
+        "pred_class": "dandelion",
+        "confidence": 99.94947052001953,
+        "true_class_prob": 99.94947052001953,
+        "is_correct": true
+      },
+      {
+        "test_index": 282,
+        "true_label": 4,
+        "pred_label": 4,
+        "true_class": "roses",
+        "pred_class": "roses",
+        "confidence": 53.57600021362305,
+        "true_class_prob": 53.57600021362305,
+        "is_correct": true
+      },
+      {
+        "test_index": 152,
+        "true_label": 1,
+        "pred_label": 1,
+        "true_class": "daisy",
+        "pred_class": "daisy",
+        "confidence": 97.72236633300781,
+        "true_class_prob": 97.72236633300781,
+        "is_correct": true
+      },
+      {
+        "test_index": 417,
+        "true_label": 3,
+        "pred_label": 2,
+        "true_class": "sunflowers",
+        "pred_class": "tulips",
+        "confidence": 70.62117767333984,
+        "true_class_prob": 22.736833572387695,
+        "is_correct": false
+      },
+      {
+        "test_index": 91,
+        "true_label": 2,
+        "pred_label": 3,
+        "true_class": "tulips",
+        "pred_class": "sunflowers",
+        "confidence": 50.68259811401367,
+        "true_class_prob": 43.5685920715332,
+        "is_correct": false
+      }
+    ]
+  }
+}
