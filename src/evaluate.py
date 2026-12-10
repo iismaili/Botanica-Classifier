@@ -1,4 +1,4 @@
-"""Test seti değerlendirmesi, metrik hesaplama ve örnek tahmin seçimi."""
+"""Test seti değerlendirmesi, çoklu model karşılaştırması ve örnek tahmin seçimi."""
 
 from __future__ import annotations
 
@@ -35,8 +35,17 @@ class SamplePrediction:
 
 @dataclass
 class EvaluationResult:
-    """Test değerlendirmesinden elde edilen tüm metrikler ve seçilmiş örnekler."""
+    """Tek bir modelin test değerlendirmesinden elde edilen tüm metrikler."""
 
+    model_key: str
+    display_name: str
+    model_path: str
+    model_size_mb: float
+    param_counts: dict[str, int]
+    train_seconds: float
+    best_val_epoch: int
+    best_val_accuracy: float
+    history: dict[str, list[float]]
     test_loss: float
     test_accuracy: float
     y_true: np.ndarray
@@ -69,7 +78,6 @@ def _select_diverse_samples(
     selected: list[int] = []
     seen_keys: set[tuple[int, ...]] = set()
 
-    # İlk geçişte farklı sınıflardan / farklı hata çiftlerinden örnek seç
     for idx in shuffled:
         key = (int(y_true[idx]), int(y_pred[idx])) if prefer_distinct_pairs else (int(y_true[idx]),)
         if key not in seen_keys:
@@ -78,7 +86,6 @@ def _select_diverse_samples(
             if len(selected) == count:
                 return selected
 
-    # Gerekirse kalanları doldur
     for idx in shuffled:
         if idx not in selected:
             selected.append(idx)
@@ -92,18 +99,15 @@ def evaluate_on_test_set(
     model: tf.keras.Model,
     test_ds: tf.data.Dataset,
     class_names: list[str],
+    model_key: str,
+    display_name: str,
+    save_path: Path,
+    param_counts: dict[str, int],
+    history: dict[str, list[float]],
+    train_seconds: float,
 ) -> EvaluationResult:
-    """Modeli daha önce hiç görmediği test seti üzerinde değerlendirir.
-
-    Args:
-        model: Eğitilmiş Keras modeli.
-        test_ds: Test veri kümesi.
-        class_names: Sınıf isimlerinin sıralı listesi.
-
-    Returns:
-        Test metrikleri, karışıklık matrisi ve seçilen 6 tahmin örneğini içeren EvaluationResult.
-    """
-    print("\n[DEĞERLENDİRME] Model test seti üzerinde değerlendiriliyor...")
+    """Modeli daha önce hiç görmediği test seti üzerinde değerlendirir."""
+    print(f"\n[DEĞERLENDİRME] {display_name} modeli test seti üzerinde değerlendiriliyor...")
     test_loss, test_accuracy = model.evaluate(test_ds, verbose=1)
 
     images_list: list[np.ndarray] = []
@@ -161,7 +165,6 @@ def evaluate_on_test_set(
             )
         )
 
-    # En sık karıştırılan sınıf çiftlerini çıkar
     confusion_pairs: list[dict[str, object]] = []
     for i, true_name in enumerate(class_names):
         for j, pred_name in enumerate(class_names):
@@ -175,15 +178,30 @@ def evaluate_on_test_set(
                 )
     confusion_pairs.sort(key=lambda item: int(item["count"]), reverse=True)
 
-    print("\n" + "=" * 70)
+    val_accs = history["val_accuracy"]
+    best_val_epoch = int(np.argmax(val_accs)) + 1
+    best_val_accuracy = float(max(val_accs))
+    model_size_mb = round(save_path.stat().st_size / (1024 * 1024), 2) if save_path.exists() else 0.0
+
+    print("\n" + "=" * 72)
+    print(f"MODEL                   : {display_name} ({save_path.name}, {model_size_mb:.2f} MB)")
+    print(f"EN İYİ DOĞRULAMA (Val)  : {best_val_accuracy * 100:.2f}% (Epoch {best_val_epoch})")
     print(f"TEST KAYBI (Loss)       : {test_loss:.4f}")
     print(f"TEST DOĞRULUĞU (Acc)    : {test_accuracy * 100:.2f}% ({len(correct_indices)}/{len(y_true)})")
     print(f"YANLIŞ TAHMİN SAYISI    : {len(incorrect_indices)}")
-    print("=" * 70)
-    print("\nSınıflandırma Raporu (Classification Report):")
+    print("=" * 72)
     print(report_text)
 
     return EvaluationResult(
+        model_key=model_key,
+        display_name=display_name,
+        model_path=save_path.name,
+        model_size_mb=model_size_mb,
+        param_counts=param_counts,
+        train_seconds=round(train_seconds, 2),
+        best_val_epoch=best_val_epoch,
+        best_val_accuracy=best_val_accuracy,
+        history=history,
         test_loss=float(test_loss),
         test_accuracy=float(test_accuracy),
         y_true=y_true,
@@ -199,21 +217,48 @@ def evaluate_on_test_set(
     )
 
 
-def save_metrics_summary(
+def save_comparison_metrics_summary(
     env_info: dict[str, object],
     split_counts: dict[str, int],
     class_distributions: dict[str, dict[str, int]],
     class_names: list[str],
-    history_dict: dict[str, list[float]],
-    eval_result: EvaluationResult,
+    results: list[EvaluationResult],
+    best_result: EvaluationResult,
     output_path: Path = METRICS_JSON_PATH,
 ) -> None:
-    """Raporlama ve tekrarlanabilirlik için tüm eğitim ve test metriklerini JSON olarak kaydeder."""
-    serializable_samples = []
-    for sample in eval_result.selected_samples:
-        item = asdict(sample)
-        item.pop("image", None)
-        serializable_samples.append(item)
+    """Tüm modellerin eğitim, test ve karşılaştırma metriklerini JSON olarak kaydeder."""
+    models_payload: dict[str, object] = {}
+
+    for res in results:
+        serializable_samples = []
+        for sample in res.selected_samples:
+            item = asdict(sample)
+            item.pop("image", None)
+            serializable_samples.append(item)
+
+        models_payload[res.model_key] = {
+            "display_name": res.display_name,
+            "model_file": res.model_path,
+            "model_size_mb": res.model_size_mb,
+            "parameters": res.param_counts,
+            "train_seconds": res.train_seconds,
+            "best_val_epoch": res.best_val_epoch,
+            "best_val_accuracy": res.best_val_accuracy,
+            "best_val_accuracy_percent": round(res.best_val_accuracy * 100.0, 2),
+            "training_history": res.history,
+            "test_evaluation": {
+                "test_loss": res.test_loss,
+                "test_accuracy": res.test_accuracy,
+                "test_accuracy_percent": round(res.test_accuracy * 100.0, 2),
+                "total_samples": int(len(res.y_true)),
+                "total_correct": res.total_correct,
+                "total_incorrect": res.total_incorrect,
+                "confusion_matrix": res.confusion_mat.tolist(),
+                "classification_report": res.classification_rep_dict,
+                "top_confusions": res.top_confusions,
+                "selected_6_samples": serializable_samples,
+            },
+        }
 
     payload = {
         "environment": env_info,
@@ -222,22 +267,15 @@ def save_metrics_summary(
             "split_counts": split_counts,
             "class_distributions": class_distributions,
         },
-        "training_history": {
-            k: [float(v) for v in vals] for k, vals in history_dict.items()
+        "best_model": {
+            "key": best_result.model_key,
+            "display_name": best_result.display_name,
+            "test_accuracy_percent": round(best_result.test_accuracy * 100.0, 2),
+            "macro_f1": round(float(best_result.classification_rep_dict["macro avg"]["f1-score"]), 4),
+            "saved_as": "flower_classifier.keras",
         },
-        "test_evaluation": {
-            "test_loss": eval_result.test_loss,
-            "test_accuracy": eval_result.test_accuracy,
-            "test_accuracy_percent": round(eval_result.test_accuracy * 100.0, 2),
-            "total_samples": int(len(eval_result.y_true)),
-            "total_correct": eval_result.total_correct,
-            "total_incorrect": eval_result.total_incorrect,
-            "confusion_matrix": eval_result.confusion_mat.tolist(),
-            "classification_report": eval_result.classification_rep_dict,
-            "top_confusions": eval_result.top_confusions,
-            "selected_6_samples": serializable_samples,
-        },
+        "models": models_payload,
     }
 
     output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[KAYIT] Ayrıntılı metrik özeti '{output_path.name}' dosyasına kaydedildi.")
+    print(f"[KAYIT] Karşılaştırmalı metrik özeti '{output_path.name}' dosyasına kaydedildi.")

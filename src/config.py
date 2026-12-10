@@ -20,6 +20,20 @@ EPOCHS: int = 10
 LEARNING_RATE: float = 1e-3
 DROPOUT_RATE: float = 0.3
 
+# Karşılaştırılacak hazır modeller (Transfer Learning omurgaları)
+MODEL_SPECS: list[dict[str, str]] = [
+    {
+        "key": "mobilenetv2",
+        "display_name": "MobileNetV2",
+        "filename": "mobilenetv2_flower_classifier.keras",
+    },
+    {
+        "key": "efficientnetv2b0",
+        "display_name": "EfficientNetV2B0",
+        "filename": "efficientnetv2b0_flower_classifier.keras",
+    },
+]
+
 # Veri bölünme oranları (%70 eğitim, %15 doğrulama, %15 test)
 TRAIN_SPLIT: str = "train[:70%]"
 VAL_SPLIT: str = "train[70%:85%]"
@@ -32,8 +46,9 @@ NUM_INCORRECT_SAMPLES: int = 2
 # Proje dizini ve çıktı dosyası yolları
 PROJECT_DIR: Path = Path(__file__).resolve().parent.parent
 CACHE_DIR: Path = PROJECT_DIR / ".cache"
-MODEL_PATH: Path = PROJECT_DIR / "flower_classifier.keras"
+BEST_MODEL_PATH: Path = PROJECT_DIR / "flower_classifier.keras"
 TRAINING_PLOT_PATH: Path = PROJECT_DIR / "egitim_sonucu.png"
+COMPARISON_PLOT_PATH: Path = PROJECT_DIR / "model_karsilastirma.png"
 PREDICTIONS_PLOT_PATH: Path = PROJECT_DIR / "tahmin_ornekleri.png"
 CONFUSION_MATRIX_PATH: Path = PROJECT_DIR / "karisiklik_matrisi.png"
 METRICS_JSON_PATH: Path = PROJECT_DIR / "sonuc_ozeti.json"
@@ -56,6 +71,15 @@ CLASS_NAMES_TR: dict[str, str] = {
 }
 
 
+def reset_seeds(seed: int = SEED) -> None:
+    """Her model eğitimi öncesi rastgelelik tohumlarını sabitler."""
+    import tensorflow as tf
+
+    random.seed(seed)
+    np.random.seed(seed)
+    tf.keras.utils.set_random_seed(seed)
+
+
 def setup_environment(seed: int = SEED) -> dict[str, object]:
     """Rastgelelik tohumlarını sabitler ve varsa NVIDIA GPU'yu otomatik yapılandırır.
 
@@ -70,9 +94,7 @@ def setup_environment(seed: int = SEED) -> dict[str, object]:
 
     import tensorflow as tf
 
-    random.seed(seed)
-    np.random.seed(seed)
-    tf.keras.utils.set_random_seed(seed)
+    reset_seeds(seed)
 
     gpus = tf.config.list_physical_devices("GPU")
     gpu_names: list[str] = []
@@ -90,11 +112,11 @@ def setup_environment(seed: int = SEED) -> dict[str, object]:
     else:
         device_info = "GPU algılanmadı; eğitim CPU üzerinde çalışacak."
 
-    print("=" * 70)
+    print("=" * 72)
     print(f"TensorFlow Sürümü : {tf.__version__}")
     print(f"Sabit Seed        : {seed}")
     print(f"Donanım Durumu    : {device_info}")
-    print("=" * 70)
+    print("=" * 72)
 
     return {
         "tensorflow_version": tf.__version__,
